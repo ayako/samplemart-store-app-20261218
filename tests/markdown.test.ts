@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { approveMarkdown, MarkdownApprovalError } from "../src/features/markdown/approval";
 import { calculateMarkdown } from "../src/features/markdown/calculateMarkdown";
+import { isMarkdownCategory } from "../src/features/inventory/types";
+
+describe("isMarkdownCategory", () => {
+  it("生鮮4カテゴリのみを値引き提案の対象とする", () => {
+    expect((["青果", "鮮魚", "精肉", "惣菜"] as const).every(isMarkdownCategory)).toBe(true);
+    expect((["日配", "グロサリー"] as const).some(isMarkdownCategory)).toBe(false);
+  });
+});
 
 describe("calculateMarkdown", () => {
   it("AC-1: 当日期限は50%引きで税込199円を提案する", () => {
@@ -22,6 +30,15 @@ describe("calculateMarkdown", () => {
       discountPercent: 60,
       discountedPriceInYen: 400,
     });
+  });
+
+  it("在庫9点では加算せず、10点で10ポイント加算する", () => {
+    expect(
+      calculateMarkdown({ priceInYen: 100, daysUntilExpiration: 1, stockQuantity: 9 })?.discountPercent,
+    ).toBe(15);
+    expect(
+      calculateMarkdown({ priceInYen: 100, daysUntilExpiration: 1, stockQuantity: 10 })?.discountPercent,
+    ).toBe(25);
   });
 
   it("期限まで2日以上ある商品には提案しない", () => {
